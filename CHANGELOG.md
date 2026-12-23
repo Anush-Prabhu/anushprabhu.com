@@ -2,6 +2,25 @@
 
 Versions follow [Semantic Versioning](https://semver.org). `0.x` releases are pre-launch milestones.
 
+## v0.5.0 — 2026-10-31 · Milestone 5: real content and terminal suggestions
+
+### Added
+- Full write-ups for six projects, drafted only from each repository's README, docs and code. Each project page shows a visible "Draft write-up… pending review" note until approved (new `status: draft | approved` field).
+- Two screenshots of the Formidable List View plugin, from its own repo, served as optimised WebP with fixed dimensions.
+- `docs/CONTENT_REVIEW.md`: mismatches found, headline options, proposed summaries, what was verified and what's still needed.
+- `npm run links -w apps/web`: checks every internal link and confirms each GitHub link is a public repo.
+- **Terminal suggestions as you type.** Each command has its syntax and a plain-language description (`whoami` — find out who Anush is). After a command, its usage line appears with the matching files, folders or apps. ↑/↓ choose, Tab fills in, Enter runs, Esc hides; click or tap works too, with 44 px rows on phones. `help` uses the same descriptions.
+
+### Verified
+- All 14 experience bullets and all role dates match the resume word for word.
+- Every internal link resolves and every GitHub link is public. LinkedIn needs a manual check.
+
+### Reviewed and approved by Anush (2026-10-31)
+- All seven project write-ups approved; new repo-based summaries replace the resume's project lines on the site.
+- The Guardrailed RAG project is now described as what its repo contains (a campus-life RAG over r/jhu posts). The research-content RAG stays under Johns Hopkins Medicine experience.
+- The ASA/FTD project is kept separate from the Jio role, and says plainly that it uses synthetic data.
+- Headlines and copy approved; the "placeholder" notes are gone. Degree line now in past tense.
+
 ## v0.4.0 — 2026-10-31 · Milestone 4: complete frontend
 
 ### Added

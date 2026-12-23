@@ -1,7 +1,7 @@
 // Campaign-aware introductions for the home page (docs/MILESTONE_1.md §11.1).
 // A campaign only re-words the intro and re-orders existing content. It refers to experience and projects by id, and
 // the build fails if an id doesn't exist (lib/campaigns.ts), so a campaign can never add a fact that isn't in content.
-// Headlines are placeholder copy built from resume wording, pending the owner's own words.
+// Headlines approved by the owner on 2026-10-31 (built from resume wording).
 import { profile } from './profile'
 
 export interface Campaign {

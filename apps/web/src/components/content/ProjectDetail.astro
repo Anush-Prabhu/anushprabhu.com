@@ -18,7 +18,12 @@ const { Content } = await render(project)
       <li>{s}</li>
     ))}
   </ul>
-  <div style="margin-top:18px">
+  {project.data.status === 'draft' && (
+    <p class="note" style="margin:16px 0 0">
+      Draft write-up based on the project's repository, pending review
+    </p>
+  )}
+  <div class="writeup">
     <Content />
   </div>
   <div class="actions">

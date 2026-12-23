@@ -60,6 +60,8 @@ const projects = defineCollection({
     stack: z.array(z.string()),
     repo: z.url().optional(),
     summary: z.string(),
+    /** `draft` write-ups show a visible note until the owner approves them (docs/CONTENT_REVIEW.md). */
+    status: z.enum(['draft', 'approved']).default('draft'),
   }),
 })
 

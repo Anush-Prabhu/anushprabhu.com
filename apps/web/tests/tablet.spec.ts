@@ -27,7 +27,7 @@ test('landscape tablet: Terminal and About side by side', async ({ page }) => {
 test('new windows open full-screen and cannot be dragged', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /Apps/ }).tap()
-  await page.getByRole('combobox').fill('skills')
+  await page.getByRole('combobox', { name: 'Search apps and content' }).fill('skills')
   await page.keyboard.press('Enter')
   await expect(win(page, 'skills')).toHaveClass(/maximized/)
   const before = await box(page, 'skills')

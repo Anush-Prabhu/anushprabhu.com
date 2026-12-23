@@ -39,14 +39,16 @@ const line = (...spans: (Span | string)[]): Line => spans.map((s) => (typeof s =
 
 /* ---------------- virtual filesystem ---------------- */
 
+/** `about` is a short plain-language description shown in suggestions. */
 type Node =
-  | { kind: 'dir'; children: Record<string, Node> }
-  | { kind: 'file'; read: (d: SiteData) => Line[]; open?: { app: AppId; path?: string } }
+  | { kind: 'dir'; children: Record<string, Node>; about?: string }
+  | { kind: 'file'; read: (d: SiteData) => Line[]; open?: { app: AppId; path?: string }; about?: string }
 
-const file = (read: (d: SiteData) => Line[], open?: { app: AppId; path?: string }): Node => ({
+const file = (read: (d: SiteData) => Line[], open?: { app: AppId; path?: string }, about?: string): Node => ({
   kind: 'file',
   read,
   open,
+  about,
 })
 
 function buildFs(d: SiteData): Node {
@@ -61,6 +63,7 @@ function buildFs(d: SiteData): Node {
           line(t(`tech: ${e.tech.join(', ')}`, 'dim')),
         ],
         { app: 'experience' },
+        `${e.role}, ${e.short}`,
       ),
     ]),
   )
@@ -77,6 +80,7 @@ function buildFs(d: SiteData): Node {
             : line(t('code: private repository', 'dim')),
         ],
         { app: 'projects', path: `/projects/${p.slug}` },
+        p.title,
       ),
     ]),
   )
@@ -85,25 +89,36 @@ function buildFs(d: SiteData): Node {
     children: {
       about: {
         kind: 'dir',
+        about: 'who Anush is, and education',
         children: {
-          'whoami.txt': file((x) => whoami(x), { app: 'about' }),
-          'education.txt': file((x) => education(x), { app: 'about' }),
+          'whoami.txt': file((x) => whoami(x), { app: 'about' }, 'who Anush is'),
+          'education.txt': file((x) => education(x), { app: 'about' }, 'degrees'),
         },
       },
-      experience: { kind: 'dir', children: exp },
-      projects: { kind: 'dir', children: proj },
-      research: { kind: 'dir', children: { 'publications.txt': file((x) => research(x), { app: 'research' }) } },
+      experience: { kind: 'dir', children: exp, about: 'one file per job' },
+      projects: { kind: 'dir', children: proj, about: 'one file per project' },
+      research: {
+        kind: 'dir',
+        about: 'publication',
+        children: { 'publications.txt': file((x) => research(x), { app: 'research' }, 'published work') },
+      },
       skills: {
         kind: 'dir',
+        about: 'skills and certifications',
         children: {
-          'skills.txt': file((x) => skills(x), { app: 'skills' }),
-          'certifications.txt': file((x) => certifications(x), { app: 'skills' }),
+          'skills.txt': file((x) => skills(x), { app: 'skills' }, 'skills by area'),
+          'certifications.txt': file((x) => certifications(x), { app: 'skills' }, 'certifications'),
         },
       },
-      contact: { kind: 'dir', children: { 'contact.txt': file((x) => contact(x), { app: 'contact' }) } },
+      contact: {
+        kind: 'dir',
+        about: 'how to reach Anush',
+        children: { 'contact.txt': file((x) => contact(x), { app: 'contact' }, 'email, LinkedIn, GitHub') },
+      },
       'resume.pdf': file(
         () => [line(t('resume.pdf opens as a printable page. Try ', 'dim'), run('open resume.pdf'), t('.', 'dim'))],
         { app: 'resume' },
+        'the printable resume',
       ),
     },
   }
@@ -197,6 +212,33 @@ const contact = (d: SiteData): Line[] => [
 
 /* ---------------- registry ---------------- */
 
+type ArgKind = 'dir' | 'file' | 'app' | 'text'
+
+/**
+ * How each command is used, in plain language. Drives `help` and the live suggestions, so someone who has never used a
+ * terminal can see what to type. Every command in COMMANDS must have an entry (unit-tested).
+ */
+export const USAGE: Record<string, { syntax: string; about: string; arg?: ArgKind; argRequired?: boolean }> = {
+  help: { syntax: 'help', about: 'list everything you can type' },
+  whoami: { syntax: 'whoami', about: 'find out who Anush is' },
+  experience: { syntax: 'experience', about: 'see where Anush has worked' },
+  projects: { syntax: 'projects', about: 'see what Anush has built' },
+  research: { syntax: 'research', about: 'see his publication and research work' },
+  skills: { syntax: 'skills', about: 'see skills, grouped by area' },
+  certifications: { syntax: 'certifications', about: 'see certifications such as CEH and CCNA' },
+  contact: { syntax: 'contact', about: 'get email, LinkedIn and GitHub' },
+  resume: { syntax: 'resume', about: 'open the printable resume' },
+  ls: { syntax: 'ls [folder]', about: "list what's in a folder", arg: 'dir' },
+  cd: { syntax: 'cd <folder>', about: 'go into a folder (cd .. goes back)', arg: 'dir', argRequired: true },
+  pwd: { syntax: 'pwd', about: 'show which folder you are in' },
+  cat: { syntax: 'cat <file>', about: 'read a file', arg: 'file', argRequired: true },
+  open: { syntax: 'open <app or file>', about: 'open it in a window', arg: 'app', argRequired: true },
+  history: { syntax: 'history', about: 'list the commands you have run' },
+  theme: { syntax: 'theme', about: 'show the colour theme' },
+  ask: { syntax: 'ask <question>', about: "ask about Anush's work (coming soon)", arg: 'text', argRequired: true },
+  clear: { syntax: 'clear', about: 'clear the screen' },
+}
+
 interface Command {
   summary: string
   run: (args: string[], ctx: Ctx) => Result
@@ -219,8 +261,8 @@ export const COMMANDS: Record<string, Command> = {
     summary: 'list commands',
     run: () => ({
       lines: [
-        ...Object.entries(COMMANDS).map(([name, c]) => line(run(name, name.padEnd(15)), t(c.summary, 'dim'))),
-        line(t('Tab completes, ↑ and ↓ browse history, Ctrl+L clears.', 'dim')),
+        ...Object.entries(USAGE).map(([name, u]) => line(run(name, u.syntax.padEnd(20)), t(u.about, 'dim'))),
+        line(t('Suggestions appear as you type: ↑ ↓ to choose, Tab or Enter to accept, Esc to hide.', 'dim')),
       ],
     }),
   },
@@ -366,4 +408,94 @@ export function complete(input: string, ctx: Ctx): { value?: string; options?: s
     return { value: words.join(' ') }
   }
   return { options: matches.map(([n, x]) => n + (x.kind === 'dir' ? '/' : '')) }
+}
+
+/* ---------------- live suggestions ---------------- */
+
+export interface Suggestion {
+  /** What the input becomes when this is chosen. */
+  value: string
+  /** Left column: the command's syntax, or a file / folder / app name. */
+  label: string
+  /** Right column: what it does, in plain language. */
+  about: string
+  /** Choosing it runs it straight away (nothing else needs to be typed). */
+  runnable: boolean
+}
+
+export interface Suggestions {
+  /** Once a command is typed: its syntax and purpose, shown above the options. */
+  hint?: { syntax: string; about: string }
+  items: Suggestion[]
+}
+
+const MAX_SUGGESTIONS = 8
+const APP_ABOUT: Record<string, string> = {
+  about: 'open About',
+  experience: 'open Experience',
+  projects: 'open Projects',
+  research: 'open Research',
+  skills: 'open Skills and certifications',
+  certifications: 'open Skills and certifications',
+  contact: 'open Contact',
+  resume: 'open the printable resume',
+  terminal: 'open another terminal window',
+}
+
+/** What to suggest for the text typed so far. Pure: the terminal renders whatever this returns. */
+export function suggest(input: string, ctx: Ctx): Suggestions {
+  const text = input.replace(/^\s+/, '')
+  if (!text) return { items: [] }
+  const space = text.indexOf(' ')
+
+  // Still typing the command name: matching commands, prefix matches first.
+  if (space < 0) {
+    const q = text.toLowerCase()
+    const names = Object.keys(USAGE)
+    const ordered = [...names.filter((n) => n.startsWith(q)), ...names.filter((n) => !n.startsWith(q) && n.includes(q))]
+    return {
+      items: ordered.slice(0, MAX_SUGGESTIONS).map((name) => {
+        const u = USAGE[name]
+        return { value: u.arg ? `${name} ` : name, label: u.syntax, about: u.about, runnable: !u.argRequired }
+      }),
+    }
+  }
+
+  // A command has been typed: show its usage, then candidates for its argument.
+  const name = text.slice(0, space)
+  if (!Object.hasOwn(USAGE, name)) return { items: [] }
+  const usage = USAGE[name]
+  const hint = { syntax: usage.syntax, about: usage.about }
+  if (!usage.arg || usage.arg === 'text') return { hint, items: [] }
+
+  const partial = text.slice(space + 1).trimStart()
+  if (partial.includes(' ')) return { hint, items: [] }
+  const slash = partial.lastIndexOf('/')
+  const dirPart = slash >= 0 ? partial.slice(0, slash + 1) : ''
+  const base = (slash >= 0 ? partial.slice(slash + 1) : partial).toLowerCase()
+  const items: Suggestion[] = []
+
+  if (usage.arg === 'app' && !dirPart) {
+    for (const app of Object.keys(APP_NAMES))
+      if (app.startsWith(base))
+        items.push({ value: `${name} ${app}`, label: app, about: APP_ABOUT[app], runnable: true })
+  }
+
+  const { node } = resolvePath(buildFs(ctx.data), ctx.cwd, dirPart)
+  if (node?.kind === 'dir') {
+    for (const [child, n] of Object.entries(node.children)) {
+      if (!child.toLowerCase().startsWith(base)) continue
+      if (usage.arg === 'dir' && n.kind !== 'dir') continue
+      if (usage.arg === 'app' && !dirPart && Object.hasOwn(APP_NAMES, child)) continue // already listed as an app
+      const isDir = n.kind === 'dir'
+      items.push({
+        value: `${name} ${dirPart}${child}${isDir ? '/' : ''}`,
+        label: `${child}${isDir ? '/' : ''}`,
+        about: n.about ?? (isDir ? 'folder' : 'file'),
+        // A folder is a final answer for cd, ls and open; for cat you still have to pick a file inside it.
+        runnable: !isDir || usage.arg !== 'file',
+      })
+    }
+  }
+  return { hint, items: items.slice(0, MAX_SUGGESTIONS) }
 }

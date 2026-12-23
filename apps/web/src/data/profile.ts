@@ -1,5 +1,5 @@
 // Singleton profile facts. Source: resume (Oct 2026). Phone number deliberately excluded.
-// `headline` is placeholder positioning copy pending the owner's wording (see CLAUDE.md open questions).
+// Headline and copy approved by the owner on 2026-10-31.
 
 export const profile = {
   name: 'Anush Prabhu',
@@ -7,7 +7,7 @@ export const profile = {
   host: 'portfolio',
   headline: 'I secure identity, detection and AI systems, and automate the work around them.',
   facts:
-    'Finishing an MS in Security Informatics at Johns Hopkins (May 2026). Based in Baltimore. Previously at Bank of America, Jio Platforms and Johns Hopkins Medicine.',
+    'MS in Security Informatics from Johns Hopkins (May 2026). Based in Baltimore. Previously at Bank of America, Jio Platforms and Johns Hopkins Medicine.',
   focus:
     'Detection engineering with Splunk and Wazuh, identity automation across Active Directory, Kerberos and gMSA, and AI with guardrails that stays grounded in approved sources. Compliance work under NIST, HIPAA and SOC 2.',
   location: 'Baltimore, MD',
@@ -19,7 +19,8 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/anush-prabhu/',
   /** Printable resume page (no phone number). */
   resumeUrl: '/resume' as string | null,
-  placeholder: true,
+  /** Approved by the owner 2026-10-31 (docs/CONTENT_REVIEW.md). */
+  placeholder: false,
 } as const
 
 export const site = {

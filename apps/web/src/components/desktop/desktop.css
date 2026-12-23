@@ -785,3 +785,73 @@
 .pal-wrap.sheet .pal-in kbd {
   display: none;
 }
+
+/* ---------- terminal suggestions ---------- */
+.sugg {
+  margin: 6px 0 0 30px;
+  max-width: 620px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  overflow: hidden;
+}
+.sugg ul {
+  list-style: none;
+  padding: 4px;
+  margin: 0;
+}
+.sugg-opt,
+.sugg-hint {
+  display: grid;
+  grid-template-columns: minmax(16ch, max-content) 1fr;
+  gap: 4px 18px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.sugg-opt {
+  cursor: pointer;
+}
+.sugg-opt:hover,
+.sugg-opt.sel {
+  background: var(--accent-weak);
+}
+.sugg-opt.sel {
+  box-shadow: inset 2px 0 var(--accent);
+}
+.sugg-hint {
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.sugg-label {
+  color: var(--text-1);
+  white-space: nowrap;
+}
+.sugg-label b {
+  color: var(--link);
+  font-weight: 600;
+}
+.sugg-about {
+  color: var(--text-3);
+}
+.input-row input::placeholder {
+  color: var(--text-3);
+  opacity: 0.8;
+}
+.terminal.docked .sugg {
+  margin: 0 0 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.terminal.docked .sugg-opt {
+  min-height: 44px;
+  align-items: center;
+}
+@media (max-width: 599px) {
+  .sugg-opt,
+  .sugg-hint {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

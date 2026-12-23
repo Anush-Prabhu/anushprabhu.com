@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SiteData } from '../../../lib/site-data'
-import { complete, execute, type Ctx } from './commands'
+import { COMMANDS, USAGE, complete, execute, suggest, type Ctx } from './commands'
 
 const data: SiteData = {
   profile: {
@@ -129,5 +129,63 @@ describe('terminal commands', () => {
     )
     expect(complete('cat proj', ctx())).toEqual({ value: 'cat projects/' })
     expect(complete('cat projects/ics', ctx())).toEqual({ value: 'cat projects/ics-shield.md' })
+  })
+})
+
+describe('live suggestions', () => {
+  it('every command has syntax and a plain description, and nothing extra', () => {
+    expect(Object.keys(USAGE).sort()).toEqual(Object.keys(COMMANDS).sort())
+    for (const u of Object.values(USAGE)) expect(u.about.length).toBeGreaterThan(8)
+  })
+
+  it('suggests matching commands with syntax and what they do', () => {
+    const { items } = suggest('wh', ctx())
+    expect(items[0]).toEqual({ value: 'whoami', label: 'whoami', about: 'find out who Anush is', runnable: true })
+  })
+
+  it('shows the argument syntax and leaves room to type it', () => {
+    const cat = suggest('ca', ctx()).items.find((i) => i.label.startsWith('cat'))!
+    expect(cat).toMatchObject({ label: 'cat <file>', value: 'cat ', runnable: false })
+  })
+
+  it('also matches inside names, after prefix matches', () => {
+    const labels = suggest('cert', ctx()).items.map((i) => i.label)
+    expect(labels[0]).toBe('certifications')
+  })
+
+  it('after a command, shows its usage and the files, folders or apps it accepts', () => {
+    const r = suggest('cat ', ctx())
+    expect(r.hint).toEqual({ syntax: 'cat <file>', about: 'read a file' })
+    const exp = r.items.find((i) => i.label === 'experience/')!
+    expect(exp).toMatchObject({ value: 'cat experience/', about: 'one file per job', runnable: false })
+    const inner = suggest('cat experience/b', ctx()).items
+    expect(inner).toEqual([
+      {
+        value: 'cat experience/bofa.txt',
+        label: 'bofa.txt',
+        about: 'Quality Specialist, Bank of America',
+        runnable: true,
+      },
+    ])
+  })
+
+  it('cd and ls only suggest folders', () => {
+    expect(suggest('cd ', ctx()).items.every((i) => i.label.endsWith('/'))).toBe(true)
+    expect(suggest('cd ', ctx()).items[0].runnable).toBe(true)
+  })
+
+  it('open suggests apps first, without duplicating folders of the same name', () => {
+    const labels = suggest('open ex', ctx()).items.map((i) => i.label)
+    expect(labels).toEqual(['experience'])
+  })
+
+  it('suggests nothing for unknown commands, empty input or free text', () => {
+    expect(suggest('', ctx()).items).toEqual([])
+    expect(suggest('xyz', ctx()).items).toEqual([])
+    expect(suggest('rm -rf /', ctx())).toEqual({ items: [] })
+    expect(suggest('ask what', ctx())).toEqual({
+      hint: { syntax: 'ask <question>', about: "ask about Anush's work (coming soon)" },
+      items: [],
+    })
   })
 })

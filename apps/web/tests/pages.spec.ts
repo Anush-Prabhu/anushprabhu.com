@@ -142,3 +142,51 @@ test.describe('search engines and sharing', () => {
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0)
   })
 })
+
+test.describe('project write-ups', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('approved write-ups have no draft note and show their sections', async ({ page }) => {
+    for (const slug of [
+      'guardrailed-rag',
+      'asa-ftd-scanner',
+      'provenance-guard',
+      'takemeter',
+      'formidable-list-view',
+      'ics-shield',
+      'aptrust',
+    ]) {
+      await page.goto(`/projects/${slug}`)
+      await expect(page.getByText('Draft write-up', { exact: false })).toHaveCount(0)
+    }
+    await page.goto('/projects/provenance-guard')
+    await expect(page.getByRole('heading', { level: 2, name: 'The problem' })).toBeVisible()
+  })
+
+  test('the RAG project is described as what its repository contains', async ({ page }) => {
+    await page.goto('/projects/guardrailed-rag')
+    await expect(page.locator('main#content')).toContainText('r/jhu')
+    await expect(page.locator('main#content')).not.toContainText('approved research')
+  })
+
+  test('no placeholder notes remain on approved pages', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByText('Placeholder text', { exact: false })).toHaveCount(0)
+  })
+
+  test('screenshots have alt text and fixed dimensions', async ({ page }) => {
+    await page.goto('/projects/formidable-list-view')
+    const imgs = page.locator('main#content .writeup img')
+    await expect(imgs).toHaveCount(2)
+    for (const img of await imgs.all()) {
+      expect((await img.getAttribute('alt'))?.length).toBeGreaterThan(20)
+      expect(await img.getAttribute('width')).toBeTruthy()
+      expect(await img.getAttribute('height')).toBeTruthy()
+    }
+  })
+
+  test('the ASA/FTD write-up is clear that its data is synthetic', async ({ page }) => {
+    await page.goto('/projects/asa-ftd-scanner')
+    await expect(page.locator('main#content')).toContainText('synthetic')
+  })
+})

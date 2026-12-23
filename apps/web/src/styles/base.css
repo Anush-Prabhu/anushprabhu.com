@@ -754,3 +754,67 @@ html.sheet-open body {
     display: none;
   }
 }
+
+/* ---------------- Project write-ups (Markdown) ---------------- */
+.writeup {
+  margin-top: 18px;
+}
+.writeup > p:first-child {
+  margin-top: 0;
+}
+.writeup h2 {
+  margin-top: 28px;
+}
+.writeup ul,
+.writeup ol {
+  padding-left: 1.2em;
+  margin-top: 8px;
+  color: var(--text-2);
+}
+.writeup li + li {
+  margin-top: 6px;
+}
+.writeup li strong {
+  color: var(--text-1);
+}
+.writeup code {
+  font: 500 0.9em var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+}
+.writeup table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.writeup th,
+.writeup td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.writeup th {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.writeup td {
+  color: var(--text-2);
+}
+.writeup img {
+  max-width: 100%;
+  height: auto;
+  margin-top: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+}
+@media (max-width: 599px) {
+  .writeup table {
+    display: block;
+    overflow-x: auto;
+  }
+}

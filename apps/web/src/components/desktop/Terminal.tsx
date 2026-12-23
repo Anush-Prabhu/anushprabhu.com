@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks'
 import type { SiteData } from '../../lib/site-data'
-import { complete, displayPath, execute, type Effect, type Line, type SpanAction } from './terminal/commands'
+import {
+  complete,
+  displayPath,
+  execute,
+  suggest,
+  type Effect,
+  type Line,
+  type SpanAction,
+  type Suggestion,
+} from './terminal/commands'
 
 const DEFAULT_CHIPS = ['experience', 'projects', 'skills', 'research', 'contact', 'resume']
 const TYPE_MS = 28
@@ -40,14 +49,25 @@ export function Terminal(p: TerminalProps) {
   const [history, setHistory] = useState<string[]>([])
   const [hIdx, setHIdx] = useState(-1)
   const [typing, setTyping] = useState(false)
+  /** Highlighted suggestion (-1: none, so Enter runs exactly what was typed). */
+  const [sel, setSel] = useState(-1)
+  /** Suggestions hidden with Esc, or while stepping through history, until the next keystroke. */
+  const [hideSugg, setHideSugg] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
   const state = useRef({ cwd, history })
   state.current = { cwd, history }
 
+  const sugg = useMemo(
+    () => (typing || hideSugg ? { items: [] } : suggest(input, { data: p.data, cwd, history })),
+    [input, cwd, typing, hideSugg],
+  )
+  const showSugg = sugg.items.length > 0 || !!sugg.hint
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
-  }, [entries, input])
+  }, [entries, input, showSugg])
 
   useEffect(() => {
     if (p.active && !p.docked) inputRef.current?.focus({ preventScroll: true })
@@ -105,16 +125,48 @@ export function Terminal(p: TerminalProps) {
     else p.onLink(a.url)
   }
 
+  /** Choose a suggestion: run it if it's complete, otherwise fill it in and suggest what comes next. */
+  const accept = (s: Suggestion, runIfComplete = true) => {
+    setSel(-1)
+    setHideSugg(false)
+    if (s.runnable && runIfComplete) {
+      setInput('')
+      runCommand(s.value.trim())
+    } else setInput(s.value)
+    inputRef.current?.focus({ preventScroll: true })
+  }
+
+  const recall = (value: string) => {
+    setInput(value)
+    setHideSugg(true)
+    setSel(-1)
+  }
+
   const onKey = (e: KeyboardEvent) => {
     if (typing) {
       e.preventDefault()
       return
     }
+    const items = sugg.items
     if (e.key === 'Enter') {
       e.preventDefault()
+      if (sel >= 0 && items[sel]) return accept(items[sel])
       const text = input
       setInput('')
+      setSel(-1)
       runCommand(text)
+    } else if (e.key === 'Escape' && showSugg) {
+      e.preventDefault()
+      e.stopPropagation()
+      setHideSugg(true)
+      setSel(-1)
+    } else if (e.key === 'Tab' && items.length) {
+      e.preventDefault()
+      accept(items[sel >= 0 ? sel : 0], false)
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setSel((cur) => (cur < 0 ? (step > 0 ? 0 : items.length - 1) : (cur + step + items.length) % items.length))
     } else if (e.key === 'Tab') {
       e.preventDefault()
       const r = complete(input, { data: p.data, cwd, history })
@@ -130,13 +182,13 @@ export function Terminal(p: TerminalProps) {
       if (!history.length) return
       const i = hIdx < 0 ? history.length - 1 : Math.max(0, hIdx - 1)
       setHIdx(i)
-      setInput(history[i])
+      recall(history[i])
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (hIdx < 0) return
       const i = hIdx + 1
       setHIdx(i >= history.length ? -1 : i)
-      setInput(i >= history.length ? '' : history[i])
+      recall(i >= history.length ? '' : history[i])
     } else if (e.key === 'l' && e.ctrlKey) {
       e.preventDefault()
       setEntries([])
@@ -214,6 +266,43 @@ export function Terminal(p: TerminalProps) {
     </div>
   )
 
+  const typed = input.trimStart().split(' ')[0].toLowerCase()
+  const suggestions = showSugg && (
+    <div class="sugg">
+      {sugg.hint && (
+        <p class="sugg-hint">
+          <span class="sugg-label">{sugg.hint.syntax}</span>
+          <span class="sugg-about">{sugg.hint.about}</span>
+        </p>
+      )}
+      {sugg.items.length > 0 && (
+        <ul id={listId} role="listbox" aria-label="Suggestions">
+          {sugg.items.map((s, i) => {
+            // Highlight the part of a command name typed so far.
+            const hit = !input.includes(' ') && s.label.toLowerCase().startsWith(typed) ? typed.length : 0
+            return (
+              <li
+                key={s.value}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === sel}
+                class={i === sel ? 'sugg-opt sel' : 'sugg-opt'}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => accept(s)}
+              >
+                <span class="sugg-label">
+                  <b>{s.label.slice(0, hit)}</b>
+                  {s.label.slice(hit)}
+                </span>
+                <span class="sugg-about">{s.about}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+
   const prompt = (
     <div class="cmd-echo live">
       <Prompt cwd={cwd} user={user} host={host} />
@@ -222,14 +311,24 @@ export function Terminal(p: TerminalProps) {
           └─
         </span>
         <span class="pu" aria-hidden="true">
-          {'$ '}
+          {'$\u00a0'}
         </span>
         <span class="visually-hidden">Type a command</span>
         <input
           ref={inputRef}
           value={input}
-          onInput={(e) => setInput((e.target as HTMLInputElement).value)}
+          onInput={(e) => {
+            setInput((e.target as HTMLInputElement).value)
+            setHideSugg(false)
+            setSel(-1)
+          }}
           onKeyDown={onKey as never}
+          placeholder={entries.some((e) => e.kind === 'cmd') ? undefined : 'type here, e.g. whoami'}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={sugg.items.length > 0}
+          aria-controls={sugg.items.length > 0 ? listId : undefined}
+          aria-activedescendant={sel >= 0 ? `${listId}-${sel}` : undefined}
           spellcheck={false}
           autocapitalize="off"
           autocomplete="off"
@@ -240,7 +339,8 @@ export function Terminal(p: TerminalProps) {
     </div>
   )
 
-  // Docked (phone): output scrolls above; suggested commands and the prompt stay pinned above the keyboard.
+  // Docked (phone): output scrolls above; suggestions (or suggested commands) and the prompt stay pinned above the
+  // keyboard.
   if (p.docked)
     return (
       <div class="terminal docked">
@@ -248,7 +348,7 @@ export function Terminal(p: TerminalProps) {
           {log}
         </div>
         <div class="term-foot">
-          {chips}
+          {suggestions || chips}
           {prompt}
         </div>
       </div>
@@ -258,6 +358,7 @@ export function Terminal(p: TerminalProps) {
     <div class="terminal" ref={scrollRef} onClick={focusInput as never}>
       {log}
       {prompt}
+      {suggestions}
     </div>
   )
 }

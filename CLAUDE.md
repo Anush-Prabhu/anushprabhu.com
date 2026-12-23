@@ -3,11 +3,13 @@
 Personal portfolio and resume site for Anush Prabhu (security engineering, automation, applied AI),
 to be served at **anushprabhu.com**.
 
-> **Status: Milestone 4 released as v0.4.0** (2026-10-31): campaigns, resume page, contact, legal pages,
-> SEO. Released: v0.1.0 = M1 plan (`docs/MILESTONE_1.md`, `design/hybrid.html`), v0.2.0 = M2 desktop, v0.3.0 = M3 phone
-> and tablet. Do not start Milestone 5 or deploy without the owner's go-ahead.
+> **Status: Milestone 5 released as v0.5.0**: all content approved by the owner (`docs/CONTENT_REVIEW.md`).
+> New content follows the same rule: drafts come only from the resume, public repos or the owner, show as drafts, and
+> are approved by the owner before going live. Released: v0.1.0 M1 plan, v0.2.0 desktop, v0.3.0 phone/tablet, v0.4.0
+> campaigns/resume/legal/SEO, v0.5.0 content and terminal suggestions. Do not start Milestone 6 or deploy without the owner's go-ahead.
 >
-> Before claiming work is done: `npm run check`, `npm test`, `npm run build`, `npm run budget -w apps/web`, `npm run e2e`.
+> Before claiming work is done: `npm run check`, `npm test`, `npm run build`, `npm run budget -w apps/web`,
+> `npm run links -w apps/web`, `npm run e2e`.
 
 ## Working rules
 
@@ -43,7 +45,7 @@ to be served at **anushprabhu.com**.
 | Analytics | Privacy-friendly, cookieless; tool chosen later. No fingerprinting (Fingerprint.io dropped 2026-10-31). Must comply with US, UK, Canada and EU rules; honour Global Privacy Control. |
 | Bot protection | Cloudflare Turnstile + rate limiting on the API. |
 | Performance and security targets | Accepted as written below, "or better". Four floors were revised and approved on 2026-10-31 to fit the desktop-by-default spec: the JS budget, forms/`form-action`, dark-only theme for now, and the list of allowed third-party origins. |
-| Featured projects | **Pending**: content decided during content integration. |
+| Featured projects | All seven resume projects, with write-ups drafted from their repos and approved by the owner 2026-10-31 (`docs/CONTENT_REVIEW.md`). Forked repos (`agent-bom`, `pathreview*`) are never presented as the owner's own work. Private repos (APTrust) are not read without permission. |
 
 ## Requirements
 
@@ -157,7 +159,7 @@ All images go through `astro:assets` with explicit `width`/`height` and modern f
 
 ## Open questions
 
-2. **Featured projects:** which ones, with what detail (write-ups, screenshots, repo links)?
+2. **Optional content (M5 section E):** product/PM material, LinkedIn-only items, demo links or screenshots, a photo.
 3. **Analytics tool:** GoatCounter, Plausible, Cloudflare Web Analytics or another cookieless option.
 4. **Heroku student plan:** confirm availability; otherwise switch to the Cloudflare fallback.
 5. **Ask Anush defaults:** primary model, fallback order and monthly budget (Milestone 6).

@@ -29,6 +29,7 @@ npm run dev          # http://localhost:4322
 | `npm run budget -w apps/web` | Fails if shipped JS or home-page weight exceed the budgets (run after a build) |
 | `npm run format` | Prettier |
 | `node apps/web/scripts/make-og.mjs` | Re-render the social preview image `public/og.png` |
+| `npm run links -w apps/web` | Check every link in the build (set `GITHUB_TOKEN` to avoid API rate limits) |
 
 ## Campaign links
 

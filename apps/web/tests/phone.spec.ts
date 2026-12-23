@@ -114,3 +114,15 @@ test('the terminal JavaScript loads only when the terminal is opened', async ({ 
   await expect(sheet(page, 'Terminal')).toBeVisible()
   expect(scripts.length).toBeGreaterThan(before)
 })
+
+test('phone terminal shows tappable suggestions above the prompt', async ({ page }) => {
+  await page.goto('/')
+  await dock(page).getByRole('button', { name: 'Terminal' }).tap()
+  const term = sheet(page, 'Terminal')
+  await term.getByLabel('Type a command').fill('con')
+  const opt = term.getByRole('option', { name: /contact/ })
+  const b = (await opt.boundingBox())!
+  expect(b.height).toBeGreaterThanOrEqual(44)
+  await opt.tap()
+  await expect(term.getByText('anushprabhu4@gmail.com').or(term.getByText('linkedin')).first()).toBeVisible()
+})
